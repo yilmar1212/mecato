@@ -55,3 +55,79 @@ export async function calculatePlan(token: string, input: {
     macros: { proteinG: number; carbsG: number; fatG: number };
   };
 }
+
+export async function searchFoods(token: string, q: string) {
+  const res = await fetch(`${API_URL}/foods?q=${encodeURIComponent(q)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Error al buscar alimentos");
+  return data as {
+    foods: Array<{
+      id: string;
+      name: string;
+      caloriesPer100g: number;
+      proteinPer100g: number;
+      carbsPer100g: number;
+      fatPer100g: number;
+    }>;
+  };
+}
+
+export async function createFood(
+  token: string,
+  food: {
+    name: string;
+    caloriesPer100g: number;
+    proteinPer100g?: number;
+    carbsPer100g?: number;
+    fatPer100g?: number;
+  }
+) {
+  const res = await fetch(`${API_URL}/foods`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(food),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Error al crear alimento");
+  return data as {
+    food: {
+      id: string;
+      name: string;
+      caloriesPer100g: number;
+      proteinPer100g: number;
+      carbsPer100g: number;
+      fatPer100g: number;
+    };
+  };
+}
+
+export async function createEntry(
+  token: string,
+  entry: {
+    foodId: string;
+    grams: number;
+    mealType: "breakfast" | "lunch" | "dinner" | "snack";
+  }
+) {
+  const res = await fetch(`${API_URL}/entries`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(entry),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Error al registrar comida");
+  return data as {
+    entry: {
+      id: string;
+      foodId: string;
+      grams: number;
+      mealType: string;
+      caloriesSnapshot: number;
+      proteinSnapshot: number;
+      carbsSnapshot: number;
+      fatSnapshot: number;
+    };
+  };
+}

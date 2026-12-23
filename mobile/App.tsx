@@ -4,6 +4,8 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import LoginScreen from "./src/screens/LoginScreen";
 import DiaryScreen from "./src/screens/DiaryScreen";
 import PlanScreen from "./src/screens/PlanScreen";
+import AddEntryScreen from "./src/screens/AddEntryScreen";
+
 
 const Tab = createBottomTabNavigator();
 
@@ -30,6 +32,9 @@ export default function App() {
         </Tab.Screen>
         <Tab.Screen name="Plan" options={{ title: "Plan" }}>
           {() => <PlanScreen token={token} />}
+        </Tab.Screen>
+        <Tab.Screen name="Agregar" options={{ title: "Agregar" }}>
+         {() => <AddEntryScreen token={token} onAdded={() => {}} />}
         </Tab.Screen>
       </Tab.Navigator>
     </NavigationContainer>
