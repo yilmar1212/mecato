@@ -22,7 +22,7 @@ export async function planRoutes(server: FastifyInstance) {
   server.post("/plan/calculate", { preHandler: [server.authenticate] }, async (request, reply) => {
     const parsed = planSchema.safeParse(request.body);
     if (!parsed.success) {
-      return reply.code(400).send({ error: parsed.error.errors[0].message });
+      return reply.code(400).send({ error: parsed.error.issues[0].message });
     }
 
     const { weightKg, heightCm, age, sex, activityLevel, goal } = parsed.data;

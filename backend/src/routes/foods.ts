@@ -19,7 +19,7 @@ export async function foodRoutes(server: FastifyInstance) {
   server.post("/foods", async (request, reply) => {
     const parsed = createFoodSchema.safeParse(request.body);
     if (!parsed.success) {
-      return reply.code(400).send({ error: parsed.error.errors[0].message });
+      return reply.code(400).send({ error: parsed.error.issues[0].message });
     }
 
     const [food] = await db.insert(foods).values(parsed.data).returning();
