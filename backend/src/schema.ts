@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, timestamp, real, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, uuid, varchar, timestamp, real, pgEnum, integer } from "drizzle-orm/pg-core";
 
 export const foodSourceEnum = pgEnum("food_source", ["manual", "icbf", "openfoodfacts", "gemini"]);
 export const mealTypeEnum = pgEnum("meal_type", ["breakfast", "lunch", "dinner", "snack"]);
@@ -34,4 +34,22 @@ export const mealEntries = pgTable("meal_entries", {
   carbsSnapshot: real("carbs_snapshot").notNull(),
   fatSnapshot: real("fat_snapshot").notNull(),
   consumedAt: timestamp("consumed_at").defaultNow().notNull(),
+});
+
+export const plans = pgTable('plans', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }).unique(),
+  weightKg: real('weight_kg').notNull(),
+  heightCm: real('height_cm').notNull(),
+  age: integer('age').notNull(),
+  sex: varchar('sex', { length: 10 }).notNull(),
+  activityLevel: varchar('activity_level', { length: 20 }).notNull(),
+  goal: varchar('goal', { length: 10 }).notNull(),
+  bmr: real('bmr').notNull(),
+  tdee: real('tdee').notNull(),
+  targetCalories: real('target_calories').notNull(),
+  proteinG: real('protein_g').notNull(),
+  carbsG: real('carbs_g').notNull(),
+  fatG: real('fat_g').notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

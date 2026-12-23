@@ -10,6 +10,7 @@ import AddEntryScreen from "./src/screens/AddEntryScreen";
 import PhotoScreen from "./src/screens/PhotoScreen";
 
 
+
 const Tab = createBottomTabNavigator();
 
 const STORAGE_KEY = "mecato.session";

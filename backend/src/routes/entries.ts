@@ -89,4 +89,20 @@ export async function entryRoutes(server: FastifyInstance) {
 
     return reply.send({ entries, totals, date: dateStr });
   });
+
+    server.delete("/entries/:id", { preHandler: [server.authenticate] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const userId = (request.user as { userId: string }).userId;
+
+    const deleted = await db
+      .delete(mealEntries)
+      .where(and(eq(mealEntries.id, id), eq(mealEntries.userId, userId)))
+      .returning({ id: mealEntries.id });
+
+    if (deleted.length === 0) {
+      return reply.code(404).send({ error: "Entrada no encontrada" });
+    }
+
+    return reply.send({ deleted: deleted[0] });
+  });
 }

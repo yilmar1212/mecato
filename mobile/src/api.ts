@@ -154,3 +154,30 @@ export async function estimateFromPhoto(token: string, imageBase64: string, mime
     };
   };
 }
+
+
+export async function deleteEntry(token: string, id: string) {
+  const res = await fetch(`${API_URL}/entries/${id}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Error al borrar entrada");
+  return data;
+}
+
+export async function getSavedPlan(token: string) {
+  const res = await fetch(`${API_URL}/plan`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "No hay plan guardado");
+  return data as {
+    plan: {
+      bmr: number; tdee: number; targetCalories: number;
+      proteinG: number; carbsG: number; fatG: number;
+      weightKg: number; heightCm: number; age: number;
+      sex: string; activityLevel: string; goal: string;
+    };
+  };
+}

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, FlatList, StyleSheet, ActivityIndicator } from "react-native";
+import { View, Text, FlatList, StyleSheet, ActivityIndicator, TouchableOpacity } from "react-native";
 import { getTodayEntries } from "../api";
 
 export default function DiaryScreen({ token }: { token: string }) {
@@ -13,6 +13,16 @@ export default function DiaryScreen({ token }: { token: string }) {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [token]);
+
+  const handleDelete = async (id: string) => {
+    try {
+      const { deleteEntry } = await import("../api");
+      await deleteEntry(token, id);
+      load();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
 
   if (loading) return <ActivityIndicator style={{ flex: 1 }} size="large" />;
   if (error)
@@ -37,11 +47,16 @@ export default function DiaryScreen({ token }: { token: string }) {
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <View style={styles.entry}>
-            <Text style={styles.entryName}>{item.foodName}</Text>
-            <Text style={styles.entryDetail}>
-              {item.grams} g · {Math.round(item.calories)} kcal
-            </Text>
-            <Text style={styles.entryMeal}>{item.mealType}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.entryName}>{item.foodName}</Text>
+              <Text style={styles.entryDetail}>
+                {item.grams} g · {Math.round(item.calories)} kcal
+              </Text>
+              <Text style={styles.entryMeal}>{item.mealType}</Text>
+            </View>
+            <TouchableOpacity onPress={() => handleDelete(item.id)}>
+              <Text style={styles.delete}>Borrar</Text>
+            </TouchableOpacity>
           </View>
         )}
         ListEmptyComponent={<Text style={styles.empty}>Aún no has registrado comidas hoy</Text>}
