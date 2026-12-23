@@ -131,3 +131,26 @@ export async function createEntry(
     };
   };
 }
+
+
+export async function estimateFromPhoto(token: string, imageBase64: string, mimeType: string) {
+  const res = await fetch(`${API_URL}/ai/estimate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ imageBase64, mimeType }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Error al estimar la foto");
+  return data as {
+    estimate: {
+      name: string;
+      estimatedGrams: number;
+      calories: number;
+      protein: number;
+      carbs: number;
+      fat: number;
+      confidence: string;
+      notes: string;
+    };
+  };
+}

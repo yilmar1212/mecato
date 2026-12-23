@@ -7,6 +7,8 @@ import LoginScreen from "./src/screens/LoginScreen";
 import DiaryScreen from "./src/screens/DiaryScreen";
 import PlanScreen from "./src/screens/PlanScreen";
 import AddEntryScreen from "./src/screens/AddEntryScreen";
+import PhotoScreen from "./src/screens/PhotoScreen";
+
 
 const Tab = createBottomTabNavigator();
 
@@ -64,6 +66,9 @@ export default function App() {
         </Tab.Screen>
         <Tab.Screen name="Plan" options={{ title: "Plan" }}>
           {() => <PlanScreen token={token} />}
+        </Tab.Screen>
+        <Tab.Screen name="Foto" options={{ title: "Foto" }}>
+          {() => <PhotoScreen token={token} />}
         </Tab.Screen>
       </Tab.Navigator>
     </NavigationContainer>
