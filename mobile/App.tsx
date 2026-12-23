@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { NavigationContainer } from "@react-navigation/native";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import LoginScreen from "./src/screens/LoginScreen";
 import DiaryScreen from "./src/screens/DiaryScreen";
 import PlanScreen from "./src/screens/PlanScreen";
 
-const Stack = createNativeStackNavigator();
+const Tab = createBottomTabNavigator();
 
 export default function App() {
   const [token, setToken] = useState<string | null>(null);
@@ -24,14 +24,14 @@ export default function App() {
 
   return (
     <NavigationContainer>
-      <Stack.Navigator>
-        <Stack.Screen name="Diario" options={{ title: user?.name || "Diario" }}>
-          {(props) => <DiaryScreen {...props} token={token} />}
-        </Stack.Screen>
-        <Stack.Screen name="Plan" options={{ title: "Plan" }}>
-          {(props) => <PlanScreen {...props} token={token} />}
-        </Stack.Screen>
-      </Stack.Navigator>
+      <Tab.Navigator>
+        <Tab.Screen name="Diario" options={{ title: user?.name || "Diario" }}>
+          {() => <DiaryScreen token={token} />}
+        </Tab.Screen>
+        <Tab.Screen name="Plan" options={{ title: "Plan" }}>
+          {() => <PlanScreen token={token} />}
+        </Tab.Screen>
+      </Tab.Navigator>
     </NavigationContainer>
   );
 }
