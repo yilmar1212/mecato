@@ -33,6 +33,29 @@ export async function getTodayEntries(token: string) {
   };
 }
 
+export async function getEntriesByDate(token: string, date?: string) {
+  const url = date ? `${API_URL}/entries?date=${date}` : `${API_URL}/entries`;
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Error al cargar el diario");
+  return data as {
+    entries: Array<{
+      id: string;
+      foodName: string;
+      grams: number;
+      mealType: string;
+      calories: number;
+      protein: number;
+      carbs: number;
+      fat: number;
+    }>;
+    totals: { calories: number; protein: number; carbs: number; fat: number };
+    date: string;
+  };
+}
+
 export async function calculatePlan(token: string, input: {
   weightKg: number;
   heightCm: number;

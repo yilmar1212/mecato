@@ -1,11 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { getTodayEntries, getPlan } from "../api";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { getEntriesByDate, getPlan } from "../api";
 import { theme } from "../theme";
-import { useNavigation } from "@react-navigation/native";
-
-const DAILY_TARGET = 2094;
 
 const MEAL_LABELS: Record<string, string> = {
   breakfast: "Desayuno",
@@ -15,25 +13,60 @@ const MEAL_LABELS: Record<string, string> = {
 };
 
 const MEAL_ORDER = ["breakfast", "lunch", "dinner", "snack"];
+const DAY_LABELS = ["D", "L", "M", "M", "J", "V", "S"];
+
+function toISODate(d: Date) {
+  return d.toISOString().slice(0, 10);
+}
+
+function getWeekDays(base: Date) {
+  const day = base.getDay();
+  const monday = new Date(base);
+  monday.setDate(base.getDate() - ((day + 6) % 7));
+  const days: Date[] = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    days.push(d);
+  }
+  return days;
+}
 
 export default function DiaryScreen({ token }: { token: string }) {
   const navigation = useNavigation<any>();
-  const [data, setData] = useState<Awaited<ReturnType<typeof getTodayEntries>> | null>(null);
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [data, setData] = useState<Awaited<ReturnType<typeof getEntriesByDate>> | null>(null);
   const [plan, setPlan] = useState<{ targetCalories: number; proteinTarget: number; carbsTarget: number; fatTarget: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    Promise.all([getTodayEntries(token), getPlan(token)])
-      .then(([entriesData, planData]) => {
-        setData(entriesData);
-        setPlan(planData.plan);
-      })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [token]);
+  const weekDays = getWeekDays(selectedDate);
+  const isToday = toISODate(selectedDate) === toISODate(new Date());
 
-  if (loading) {
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      setLoading(true);
+      Promise.all([getEntriesByDate(token, toISODate(selectedDate)), getPlan(token)])
+        .then(([entriesData, planData]) => {
+          if (!active) return;
+          setData(entriesData);
+          setPlan(planData.plan);
+          setError(null);
+        })
+        .catch((err) => {
+          if (active) setError(err.message);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+      return () => {
+        active = false;
+      };
+    }, [token, selectedDate])
+  );
+
+  if (loading && !data) {
     return (
       <View style={[styles.container, { justifyContent: "center" }]}>
         <ActivityIndicator size="large" color={theme.colors.gold} />
@@ -49,7 +82,7 @@ export default function DiaryScreen({ token }: { token: string }) {
   }
   if (!data) return null;
 
-  const target = plan?.targetCalories ?? DAILY_TARGET;
+  const target = plan?.targetCalories ?? 2094;
   const pTarget = plan?.proteinTarget ?? 162;
   const cTarget = plan?.carbsTarget ?? 178;
   const fTarget = plan?.fatTarget ?? 81;
@@ -64,10 +97,29 @@ export default function DiaryScreen({ token }: { token: string }) {
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 20 }}>
       <View style={styles.headerRow}>
-        <Text style={styles.title}>Hoy</Text>
+        <Text style={styles.title}>{isToday ? "Hoy" : toISODate(selectedDate)}</Text>
         <TouchableOpacity onPress={() => navigation.getParent()?.navigate("Cuenta")}>
           <Ionicons name="settings-outline" size={26} color={theme.colors.gold} />
         </TouchableOpacity>
+      </View>
+
+      <View style={styles.weekRow}>
+        {weekDays.map((d) => {
+          const iso = toISODate(d);
+          const isSelected = iso === toISODate(selectedDate);
+          const today = iso === toISODate(new Date());
+          return (
+            <TouchableOpacity
+              key={iso}
+              style={[styles.dayCol, isSelected && styles.dayColSelected]}
+              onPress={() => setSelectedDate(d)}
+            >
+              <Text style={[styles.dayLabel, isSelected && styles.dayLabelSelected]}>{DAY_LABELS[d.getDay()]}</Text>
+              <Text style={[styles.dayNumber, isSelected && styles.dayNumberSelected]}>{d.getDate()}</Text>
+              {today && <View style={styles.todayDot} />}
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       <View style={styles.card}>
@@ -133,8 +185,16 @@ export default function DiaryScreen({ token }: { token: string }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.colors.background },
-  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
+  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
   title: { fontSize: 32, fontWeight: "bold", color: theme.colors.text },
+  weekRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 16 },
+  dayCol: { alignItems: "center", paddingVertical: 8, paddingHorizontal: 10, borderRadius: theme.radius.md },
+  dayColSelected: { backgroundColor: theme.colors.gold },
+  dayLabel: { color: theme.colors.textMuted, fontSize: 12 },
+  dayLabelSelected: { color: "#000", fontWeight: "700" },
+  dayNumber: { color: theme.colors.text, fontSize: 16, fontWeight: "600", marginTop: 2 },
+  dayNumberSelected: { color: "#000" },
+  todayDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: theme.colors.gold, marginTop: 4 },
   card: { backgroundColor: theme.colors.card, borderRadius: theme.radius.lg, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: theme.colors.cardBorder },
   cardHeader: { alignItems: "center", marginBottom: 12 },
   kcalLabel: { color: theme.colors.textMuted, fontSize: 14 },
