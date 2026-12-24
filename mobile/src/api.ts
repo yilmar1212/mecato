@@ -181,3 +181,14 @@ export async function getSavedPlan(token: string) {
     };
   };
 }
+
+
+export async function deleteAccount(token: string) {
+  const res = await fetch(`${API_URL}/account`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Error al eliminar la cuenta");
+  return data;
+}

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ScrollView } from "react-native";
 import { calculatePlan } from "../api";
+import { theme } from "../theme";
 
 export default function PlanScreen({ token }: { token: string }) {
   const [weightKg, setWeightKg] = useState("");
@@ -28,12 +29,11 @@ export default function PlanScreen({ token }: { token: string }) {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ padding: 24 }}>
+    <ScrollView style={styles.container} contentContainerStyle={{ padding: 20 }}>
       <Text style={styles.header}>Plan según objetivo</Text>
-      <TextInput style={styles.input} placeholder="Peso (kg)" value={weightKg} onChangeText={setWeightKg} keyboardType="numeric" />
-      <TextInput style={styles.input} placeholder="Altura (cm)" value={heightCm} onChangeText={setHeightCm} keyboardType="numeric" />
-      <TextInput style={styles.input} placeholder="Edad" value={age} onChangeText={setAge} keyboardType="numeric" />
-
+      <TextInput style={styles.input} placeholder="Peso (kg)" placeholderTextColor={theme.colors.textMuted} value={weightKg} onChangeText={setWeightKg} keyboardType="numeric" />
+      <TextInput style={styles.input} placeholder="Altura (cm)" placeholderTextColor={theme.colors.textMuted} value={heightCm} onChangeText={setHeightCm} keyboardType="numeric" />
+      <TextInput style={styles.input} placeholder="Edad" placeholderTextColor={theme.colors.textMuted} value={age} onChangeText={setAge} keyboardType="numeric" />
       <Text style={styles.label}>Sexo</Text>
       <View style={styles.row}>
         {(["male", "female"] as const).map((s) => (
@@ -42,7 +42,6 @@ export default function PlanScreen({ token }: { token: string }) {
           </TouchableOpacity>
         ))}
       </View>
-
       <Text style={styles.label}>Actividad</Text>
       <View style={styles.row}>
         {(["sedentary", "light", "moderate", "active", "very_active"] as const).map((l) => (
@@ -51,7 +50,6 @@ export default function PlanScreen({ token }: { token: string }) {
           </TouchableOpacity>
         ))}
       </View>
-
       <Text style={styles.label}>Meta</Text>
       <View style={styles.row}>
         {(["lose", "maintain", "gain"] as const).map((g) => (
@@ -60,19 +58,20 @@ export default function PlanScreen({ token }: { token: string }) {
           </TouchableOpacity>
         ))}
       </View>
-
       <TouchableOpacity style={styles.button} onPress={handleCalculate}>
         <Text style={styles.buttonText}>Calcular</Text>
       </TouchableOpacity>
-
       {result && (
         <View style={styles.result}>
+          <Text style={styles.resultTitle}>Tu meta diaria</Text>
+          <Text style={styles.bigValue}>{result.targetCalories} kcal</Text>
           <Text style={styles.resultText}>BMR: {result.bmr} kcal</Text>
           <Text style={styles.resultText}>TDEE: {result.tdee} kcal</Text>
-          <Text style={[styles.resultText, { fontWeight: "bold" }]}>Meta: {result.targetCalories} kcal</Text>
-          <Text style={styles.resultText}>Proteína: {result.macros.proteinG} g</Text>
-          <Text style={styles.resultText}>Carbos: {result.macros.carbsG} g</Text>
-          <Text style={styles.resultText}>Grasa: {result.macros.fatG} g</Text>
+          <View style={styles.macroGrid}>
+            <View style={styles.macroBox}><Text style={styles.macroLabel}>Proteína</Text><Text style={styles.macroValue}>{result.macros.proteinG} g</Text></View>
+            <View style={styles.macroBox}><Text style={styles.macroLabel}>Carbos</Text><Text style={styles.macroValue}>{result.macros.carbsG} g</Text></View>
+            <View style={styles.macroBox}><Text style={styles.macroLabel}>Grasa</Text><Text style={styles.macroValue}>{result.macros.fatG} g</Text></View>
+          </View>
         </View>
       )}
     </ScrollView>
@@ -80,17 +79,23 @@ export default function PlanScreen({ token }: { token: string }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff" },
-  header: { fontSize: 22, fontWeight: "bold", marginBottom: 16 },
-  input: { borderWidth: 1, borderColor: "#ddd", borderRadius: 8, padding: 14, marginBottom: 12, fontSize: 16 },
-  label: { fontSize: 14, fontWeight: "600", marginTop: 8, marginBottom: 4 },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 8 },
-  option: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: "#ddd" },
-  optionActive: { backgroundColor: "#2563eb", borderColor: "#2563eb" },
-  optionText: { fontSize: 13, color: "#333" },
-  optionTextActive: { color: "#fff" },
-  button: { backgroundColor: "#2563eb", padding: 16, borderRadius: 8, alignItems: "center", marginTop: 8 },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
-  result: { marginTop: 24, padding: 16, backgroundColor: "#f1f5f9", borderRadius: 8 },
-  resultText: { fontSize: 16, marginBottom: 4 },
+  container: { flex: 1, backgroundColor: theme.colors.background },
+  header: { fontSize: 28, fontWeight: "bold", color: theme.colors.text, marginBottom: 20 },
+  input: { backgroundColor: theme.colors.card, borderWidth: 1, borderColor: theme.colors.cardBorder, borderRadius: theme.radius.md, padding: 14, marginBottom: 12, fontSize: 16, color: theme.colors.text },
+  label: { fontSize: 14, fontWeight: "600", color: theme.colors.textMuted, marginTop: 8, marginBottom: 8 },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
+  option: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: theme.radius.md, borderWidth: 1, borderColor: theme.colors.cardBorder, backgroundColor: theme.colors.card },
+  optionActive: { backgroundColor: theme.colors.gold, borderColor: theme.colors.gold },
+  optionText: { fontSize: 13, color: theme.colors.textMuted },
+  optionTextActive: { color: "#000", fontWeight: "700" },
+  button: { backgroundColor: theme.colors.gold, padding: 16, borderRadius: theme.radius.md, alignItems: "center", marginTop: 8 },
+  buttonText: { color: "#000", fontSize: 16, fontWeight: "700" },
+  result: { marginTop: 24, padding: 20, backgroundColor: theme.colors.card, borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.colors.cardBorder, alignItems: "center" },
+  resultTitle: { color: theme.colors.textMuted, fontSize: 14 },
+  bigValue: { color: theme.colors.gold, fontSize: 34, fontWeight: "bold", marginVertical: 8 },
+  resultText: { color: theme.colors.textMuted, fontSize: 14, marginBottom: 2 },
+  macroGrid: { flexDirection: "row", gap: 12, marginTop: 16, width: "100%" },
+  macroBox: { flex: 1, backgroundColor: theme.colors.overlay, borderRadius: theme.radius.md, padding: 12, alignItems: "center" },
+  macroLabel: { color: theme.colors.textMuted, fontSize: 12 },
+  macroValue: { color: theme.colors.text, fontSize: 18, fontWeight: "700", marginTop: 4 },
 });

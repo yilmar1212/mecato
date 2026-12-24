@@ -1,8 +1,23 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, FlatList, StyleSheet, ActivityIndicator, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { getTodayEntries } from "../api";
+import { theme } from "../theme";
+import { useNavigation } from "@react-navigation/native";
+
+const DAILY_TARGET = 2094;
+
+const MEAL_LABELS: Record<string, string> = {
+  breakfast: "Desayuno",
+  lunch: "Almuerzo",
+  dinner: "Cena",
+  snack: "Snack",
+};
+
+const MEAL_ORDER = ["breakfast", "lunch", "dinner", "snack"];
 
 export default function DiaryScreen({ token }: { token: string }) {
+  const navigation = useNavigation<any>();
   const [data, setData] = useState<Awaited<ReturnType<typeof getTodayEntries>> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -14,67 +29,119 @@ export default function DiaryScreen({ token }: { token: string }) {
       .finally(() => setLoading(false));
   }, [token]);
 
-  const handleDelete = async (id: string) => {
-    try {
-      const { deleteEntry } = await import("../api");
-      await deleteEntry(token, id);
-      load();
-    } catch (err: any) {
-      setError(err.message);
-    }
-  };
-
-  if (loading) return <ActivityIndicator style={{ flex: 1 }} size="large" />;
-  if (error)
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: "center" }]}>
+        <ActivityIndicator size="large" color={theme.colors.gold} />
+      </View>
+    );
+  }
+  if (error) {
     return (
       <View style={styles.container}>
         <Text style={styles.error}>{error}</Text>
       </View>
     );
+  }
   if (!data) return null;
 
+  const caloriesPct = Math.min(data.totals.calories / DAILY_TARGET, 1);
+  const proteinPct = Math.min(data.totals.protein / 162, 1);
+  const carbsPct = Math.min(data.totals.carbs / 178, 1);
+  const fatPct = Math.min(data.totals.fat / 81, 1);
+
+  const byMeal = (mealType: string) => data.entries.filter((e) => e.mealType === mealType);
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.header}>Hoy ({data.date})</Text>
-      <View style={styles.totals}>
-        <Text style={styles.totalText}>Calorías: {Math.round(data.totals.calories)}</Text>
-        <Text style={styles.totalText}>Proteína: {Math.round(data.totals.protein)} g</Text>
-        <Text style={styles.totalText}>Carbos: {Math.round(data.totals.carbs)} g</Text>
-        <Text style={styles.totalText}>Grasa: {Math.round(data.totals.fat)} g</Text>
+    <ScrollView style={styles.container} contentContainerStyle={{ padding: 20 }}>
+      <View style={styles.headerRow}>
+        <Text style={styles.title}>Hoy</Text>
+        <TouchableOpacity onPress={() => navigation.getParent()?.navigate("Cuenta")}>
+          <Ionicons name="settings-outline" size={26} color={theme.colors.gold} />
+        </TouchableOpacity>
       </View>
-      <FlatList
-        data={data.entries}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={styles.entry}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.entryName}>{item.foodName}</Text>
-              <Text style={styles.entryDetail}>
-                {item.grams} g · {Math.round(item.calories)} kcal
-              </Text>
-              <Text style={styles.entryMeal}>{item.mealType}</Text>
+
+      <View style={styles.card}>
+        <View style={styles.cardHeader}>
+          <Text style={styles.kcalLabel}>kcal</Text>
+          <Text style={styles.kcalValue}>
+            {Math.round(data.totals.calories)} / {DAILY_TARGET}
+          </Text>
+        </View>
+
+        <View style={styles.progressTrack}>
+          <View style={[styles.progressFill, { width: `${caloriesPct * 100}%`, backgroundColor: theme.colors.gold }]} />
+        </View>
+
+        <View style={styles.macrosRow}>
+          <View style={styles.macroCol}>
+            <Text style={styles.macroLabel}>Proteínas</Text>
+            <Text style={styles.macroValue}>{Math.round(data.totals.protein)} / 162 g</Text>
+            <View style={styles.macroTrack}>
+              <View style={[styles.macroFill, { width: `${proteinPct * 100}%`, backgroundColor: theme.colors.green }]} />
             </View>
-            <TouchableOpacity onPress={() => handleDelete(item.id)}>
-              <Text style={styles.delete}>Borrar</Text>
-            </TouchableOpacity>
           </View>
-        )}
-        ListEmptyComponent={<Text style={styles.empty}>Aún no has registrado comidas hoy</Text>}
-      />
-    </View>
+          <View style={styles.macroCol}>
+            <Text style={styles.macroLabel}>Carbos</Text>
+            <Text style={styles.macroValue}>{Math.round(data.totals.carbs)} / 178 g</Text>
+            <View style={styles.macroTrack}>
+              <View style={[styles.macroFill, { width: `${carbsPct * 100}%`, backgroundColor: theme.colors.blue }]} />
+            </View>
+          </View>
+          <View style={styles.macroCol}>
+            <Text style={styles.macroLabel}>Grasas</Text>
+            <Text style={styles.macroValue}>{Math.round(data.totals.fat)} / 81 g</Text>
+            <View style={styles.macroTrack}>
+              <View style={[styles.macroFill, { width: `${fatPct * 100}%`, backgroundColor: theme.colors.red }]} />
+            </View>
+          </View>
+        </View>
+      </View>
+
+      {MEAL_ORDER.map((mealType) => {
+        const items = byMeal(mealType);
+        return (
+          <View key={mealType} style={styles.card}>
+            <Text style={styles.mealTitle}>{MEAL_LABELS[mealType]}</Text>
+            {items.length === 0 ? (
+              <Text style={styles.emptyMeal}>Sin registros</Text>
+            ) : (
+              items.map((item) => (
+                <View key={item.id} style={styles.entryRow}>
+                  <Text style={styles.entryName}>{item.foodName}</Text>
+                  <Text style={styles.entryDetail}>
+                    {item.grams} g · {Math.round(item.calories)} kcal
+                  </Text>
+                </View>
+              ))
+            )}
+          </View>
+        );
+      })}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, backgroundColor: "#fff" },
-  header: { fontSize: 22, fontWeight: "bold", marginBottom: 16 },
-  totals: { padding: 16, backgroundColor: "#f1f5f9", borderRadius: 8, marginBottom: 16 },
-  totalText: { fontSize: 16 },
-  entry: { padding: 12, borderBottomWidth: 1, borderColor: "#eee" },
-  entryName: { fontSize: 16, fontWeight: "600" },
-  entryDetail: { fontSize: 14, color: "#555" },
-  entryMeal: { fontSize: 12, color: "#999" },
-  empty: { textAlign: "center", marginTop: 32, color: "#999" },
-  error: { color: "red", textAlign: "center", marginTop: 32 },
+  container: { flex: 1, backgroundColor: theme.colors.background },
+  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
+  title: { fontSize: 32, fontWeight: "bold", color: theme.colors.text },
+  card: { backgroundColor: theme.colors.card, borderRadius: theme.radius.lg, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: theme.colors.cardBorder },
+  cardHeader: { alignItems: "center", marginBottom: 12 },
+  kcalLabel: { color: theme.colors.textMuted, fontSize: 14 },
+  kcalValue: { color: theme.colors.text, fontSize: 28, fontWeight: "bold" },
+  progressTrack: { height: 10, backgroundColor: theme.colors.overlay, borderRadius: 5, overflow: "hidden" },
+  progressFill: { height: "100%", borderRadius: 5 },
+  macrosRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 16, gap: 8 },
+  macroCol: { flex: 1 },
+  macroLabel: { color: theme.colors.textMuted, fontSize: 12 },
+  macroValue: { color: theme.colors.text, fontSize: 13, fontWeight: "600", marginVertical: 4 },
+  macroTrack: { height: 6, backgroundColor: theme.colors.overlay, borderRadius: 3, overflow: "hidden" },
+  macroFill: { height: "100%" },
+  mealTitle: { color: theme.colors.text, fontSize: 18, fontWeight: "700", marginBottom: 8 },
+  emptyMeal: { color: theme.colors.textMuted, fontSize: 14 },
+  entryRow: { paddingVertical: 6, borderBottomWidth: 1, borderColor: theme.colors.cardBorder },
+  entryName: { color: theme.colors.text, fontSize: 15, fontWeight: "600" },
+  entryDetail: { color: theme.colors.textMuted, fontSize: 13 },
+  error: { color: theme.colors.red, textAlign: "center", marginTop: 40 },
 });
-

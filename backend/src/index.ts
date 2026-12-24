@@ -7,6 +7,7 @@ import { foodRoutes } from "./routes/foods.js";
 import { entryRoutes } from "./routes/entries.js";
 import { planRoutes } from "./routes/plan.js";
 import { aiRoutes } from "./routes/ai.js";
+import { accountRoutes } from "./routes/account.js";
 
 
 declare module "fastify" {
@@ -44,6 +45,7 @@ await server.register(foodRoutes);
 await server.register(entryRoutes);
 await server.register(planRoutes);
 await server.register(aiRoutes);
+await server.register(accountRoutes);
 
 try {
   await server.listen({ port: Number(process.env.PORT) || 3000, host: "0.0.0.0" });
