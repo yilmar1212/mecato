@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert } from "react-native";
 import { theme } from "../theme";
+import { getSelectedDate } from "../dateStore";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -11,7 +12,6 @@ export default function AddFoodScreen({ token }: { token: string }) {
   const [grams, setGrams] = useState("");
   const [mealType, setMealType] = useState<"breakfast" | "lunch" | "dinner" | "snack">("lunch");
 
-  // Crear alimento nuevo
   const [newName, setNewName] = useState("");
   const [newCalories, setNewCalories] = useState("");
   const [newProtein, setNewProtein] = useState("");
@@ -64,6 +64,7 @@ export default function AddFoodScreen({ token }: { token: string }) {
       return;
     }
     try {
+      const selected = getSelectedDate();
       const res = await fetch(`${API_URL}/entries`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -71,6 +72,7 @@ export default function AddFoodScreen({ token }: { token: string }) {
           foodId: selectedFood.id,
           grams: parseFloat(grams),
           mealType,
+          ...(selected ? { consumedAt: `${selected}T12:00:00.000Z` } : {}),
         }),
       });
       const data = await res.json();

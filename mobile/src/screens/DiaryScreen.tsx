@@ -1,9 +1,10 @@
-import React, { useCallback, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Alert } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { getEntriesByDate, getPlan } from "../api";
+import { getEntriesByDate, getPlan, deleteEntry } from "../api";
 import { theme } from "../theme";
+import { setGlobalSelectedDate } from "../dateStore";
 
 const MEAL_LABELS: Record<string, string> = {
   breakfast: "Desayuno",
@@ -15,39 +16,53 @@ const MEAL_LABELS: Record<string, string> = {
 const MEAL_ORDER = ["breakfast", "lunch", "dinner", "snack"];
 const DAY_LABELS = ["D", "L", "M", "M", "J", "V", "S"];
 
-function toISODate(d: Date) {
-  return d.toISOString().slice(0, 10);
+function safeDate(d: Date | null | undefined): Date {
+  if (d instanceof Date && !isNaN(d.getTime())) return d;
+  return new Date();
 }
 
-function getWeekDays(base: Date) {
-  const day = base.getDay();
-  const monday = new Date(base);
-  monday.setDate(base.getDate() - ((day + 6) % 7));
+function toISODate(d: Date | null | undefined): string {
+  const safe = safeDate(d);
+  return safe.toISOString().slice(0, 10);
+}
+
+function getWeekDays(base: Date | null | undefined): Date[] {
+  const safeBase = safeDate(base);
+  const day = safeBase.getDay();
+  const monday = new Date(safeBase);
+  monday.setDate(safeBase.getDate() - ((day + 6) % 7));
   const days: Date[] = [];
   for (let i = 0; i < 7; i++) {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
-    days.push(d);
+    if (d instanceof Date && !isNaN(d.getTime())) days.push(d);
   }
   return days;
 }
 
 export default function DiaryScreen({ token }: { token: string }) {
   const navigation = useNavigation<any>();
-  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [data, setData] = useState<Awaited<ReturnType<typeof getEntriesByDate>> | null>(null);
   const [plan, setPlan] = useState<{ targetCalories: number; proteinTarget: number; carbsTarget: number; fatTarget: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const weekDays = getWeekDays(selectedDate);
-  const isToday = toISODate(selectedDate) === toISODate(new Date());
+  const current = safeDate(selectedDate);
+  const weekDays = getWeekDays(current);
+  const isToday = toISODate(current) === toISODate(new Date());
+
+  useEffect(() => {
+    if (typeof setGlobalSelectedDate === "function") {
+      setGlobalSelectedDate(isToday ? null : toISODate(current));
+    }
+  }, [current, isToday]);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
       setLoading(true);
-      Promise.all([getEntriesByDate(token, toISODate(selectedDate)), getPlan(token)])
+      Promise.all([getEntriesByDate(token, toISODate(current)), getPlan(token)])
         .then(([entriesData, planData]) => {
           if (!active) return;
           setData(entriesData);
@@ -63,8 +78,39 @@ export default function DiaryScreen({ token }: { token: string }) {
       return () => {
         active = false;
       };
-    }, [token, selectedDate])
+    }, [token, current])
   );
+
+  const handleDelete = (id: string) => {
+    Alert.alert("Borrar comida", "¿Quieres eliminar este registro?", [
+      { text: "Cancelar", style: "cancel" },
+      {
+        text: "Borrar",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await deleteEntry(token, id);
+            setData((prev) => {
+              if (!prev) return prev;
+              const entries = prev.entries.filter((e) => e.id !== id);
+              const totals = entries.reduce(
+                (acc, e) => ({
+                  calories: acc.calories + e.calories,
+                  protein: acc.protein + e.protein,
+                  carbs: acc.carbs + e.carbs,
+                  fat: acc.fat + e.fat,
+                }),
+                { calories: 0, protein: 0, carbs: 0, fat: 0 }
+              );
+              return { ...prev, entries, totals };
+            });
+          } catch (err: any) {
+            Alert.alert("Error", err.message);
+          }
+        },
+      },
+    ]);
+  };
 
   if (loading && !data) {
     return (
@@ -97,7 +143,7 @@ export default function DiaryScreen({ token }: { token: string }) {
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 20 }}>
       <View style={styles.headerRow}>
-        <Text style={styles.title}>{isToday ? "Hoy" : toISODate(selectedDate)}</Text>
+        <Text style={styles.title}>{isToday ? "Hoy" : toISODate(current)}</Text>
         <TouchableOpacity onPress={() => navigation.getParent()?.navigate("Cuenta")}>
           <Ionicons name="settings-outline" size={26} color={theme.colors.gold} />
         </TouchableOpacity>
@@ -106,13 +152,13 @@ export default function DiaryScreen({ token }: { token: string }) {
       <View style={styles.weekRow}>
         {weekDays.map((d) => {
           const iso = toISODate(d);
-          const isSelected = iso === toISODate(selectedDate);
+          const isSelected = iso === toISODate(current);
           const today = iso === toISODate(new Date());
           return (
             <TouchableOpacity
               key={iso}
               style={[styles.dayCol, isSelected && styles.dayColSelected]}
-              onPress={() => setSelectedDate(d)}
+              onPress={() => setSelectedDate(new Date(d.getTime()))}
             >
               <Text style={[styles.dayLabel, isSelected && styles.dayLabelSelected]}>{DAY_LABELS[d.getDay()]}</Text>
               <Text style={[styles.dayNumber, isSelected && styles.dayNumberSelected]}>{d.getDate()}</Text>
@@ -169,10 +215,15 @@ export default function DiaryScreen({ token }: { token: string }) {
             ) : (
               items.map((item) => (
                 <View key={item.id} style={styles.entryRow}>
-                  <Text style={styles.entryName}>{item.foodName}</Text>
-                  <Text style={styles.entryDetail}>
-                    {item.grams} g · {Math.round(item.calories)} kcal
-                  </Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.entryName}>{item.foodName}</Text>
+                    <Text style={styles.entryDetail}>
+                      {item.grams} g · {Math.round(item.calories)} kcal
+                    </Text>
+                  </View>
+                  <TouchableOpacity onPress={() => handleDelete(item.id)}>
+                    <Ionicons name="trash-outline" size={20} color={theme.colors.red} />
+                  </TouchableOpacity>
                 </View>
               ))
             )}
@@ -209,7 +260,7 @@ const styles = StyleSheet.create({
   macroFill: { height: "100%" },
   mealTitle: { color: theme.colors.text, fontSize: 18, fontWeight: "700", marginBottom: 8 },
   emptyMeal: { color: theme.colors.textMuted, fontSize: 14 },
-  entryRow: { paddingVertical: 6, borderBottomWidth: 1, borderColor: theme.colors.cardBorder },
+  entryRow: { flexDirection: "row", alignItems: "center", paddingVertical: 6, borderBottomWidth: 1, borderColor: theme.colors.cardBorder },
   entryName: { color: theme.colors.text, fontSize: 15, fontWeight: "600" },
   entryDetail: { color: theme.colors.textMuted, fontSize: 13 },
   error: { color: theme.colors.red, textAlign: "center", marginTop: 40 },

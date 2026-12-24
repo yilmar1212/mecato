@@ -12,11 +12,10 @@ const createEntrySchema = z.object({
 });
 
 export async function entryRoutes(server: FastifyInstance) {
-  // Registrar una comida (hoy almorcé 150g de arroz)
   server.post("/entries", { preHandler: [server.authenticate] }, async (request, reply) => {
     const parsed = createEntrySchema.safeParse(request.body);
     if (!parsed.success) {
-      return reply.code(400).send({ error: parsed.error.issues[0].message });
+      return reply.code(400).send({ error: parsed.error.errors[0].message });
     }
 
     const { foodId, grams, mealType, consumedAt } = parsed.data;
@@ -44,7 +43,6 @@ export async function entryRoutes(server: FastifyInstance) {
     return reply.code(201).send({ entry });
   });
 
-  // Listar entradas de un día (por defecto hoy)
   server.get("/entries", { preHandler: [server.authenticate] }, async (request, reply) => {
     const query = request.query as { date?: string };
     const userId = (request.user as { userId: string }).userId;
@@ -90,19 +88,19 @@ export async function entryRoutes(server: FastifyInstance) {
     return reply.send({ entries, totals, date: dateStr });
   });
 
-    server.delete("/entries/:id", { preHandler: [server.authenticate] }, async (request, reply) => {
+  server.delete("/entries/:id", { preHandler: [server.authenticate] }, async (request, reply) => {
     const { id } = request.params as { id: string };
     const userId = (request.user as { userId: string }).userId;
 
-    const deleted = await db
+    const [deleted] = await db
       .delete(mealEntries)
       .where(and(eq(mealEntries.id, id), eq(mealEntries.userId, userId)))
-      .returning({ id: mealEntries.id });
+      .returning();
 
-    if (deleted.length === 0) {
+    if (!deleted) {
       return reply.code(404).send({ error: "Entrada no encontrada" });
     }
 
-    return reply.send({ deleted: deleted[0] });
+    return reply.send({ message: "Entrada eliminada", deleted });
   });
 }

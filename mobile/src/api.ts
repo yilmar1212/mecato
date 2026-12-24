@@ -126,3 +126,13 @@ export async function deleteAccount(token: string) {
   if (!res.ok) throw new Error(data.error || "Error al eliminar la cuenta");
   return data;
 }
+
+export async function deleteEntry(token: string, id: string) {
+  const res = await fetch(`${API_URL}/entries/${id}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Error al eliminar la entrada");
+  return data;
+}
