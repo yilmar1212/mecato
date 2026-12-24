@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ScrollView } from "react-native";
-import { calculatePlan } from "../api";
+import { calculatePlan, savePlan } from "../api";
 import { theme } from "../theme";
 
 export default function PlanScreen({ token }: { token: string }) {
@@ -23,6 +23,8 @@ export default function PlanScreen({ token }: { token: string }) {
     try {
       const data = await calculatePlan(token, { weightKg: w, heightCm: h, age: a, sex, activityLevel, goal });
       setResult(data);
+      await savePlan(token, { weightKg: w, heightCm: h, age: a, sex, activityLevel, goal });
+      Alert.alert("Listo", "Plan guardado");
     } catch (err: any) {
       Alert.alert("Error", err.message);
     }
@@ -59,7 +61,7 @@ export default function PlanScreen({ token }: { token: string }) {
         ))}
       </View>
       <TouchableOpacity style={styles.button} onPress={handleCalculate}>
-        <Text style={styles.buttonText}>Calcular</Text>
+        <Text style={styles.buttonText}>Calcular y guardar</Text>
       </TouchableOpacity>
       {result && (
         <View style={styles.result}>

@@ -15,6 +15,13 @@
       "when": 1798066044532,
       "tag": "0001_elite_mandarin",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798074419027,
+      "tag": "0002_medical_centennial",
+      "breakpoints": true
     }
   ]
 }

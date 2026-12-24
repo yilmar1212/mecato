@@ -8,6 +8,16 @@ export const users = pgTable("users", {
   email: varchar("email", { length: 255 }).notNull().unique(),
   passwordHash: varchar("password_hash", { length: 255 }).notNull(),
   name: varchar("name", { length: 100 }),
+  weightKg: real("weight_kg"),
+  heightCm: real("height_cm"),
+  age: integer("age"),
+  sex: varchar("sex", { length: 10 }),
+  activityLevel: varchar("activity_level", { length: 20 }),
+  goal: varchar("goal", { length: 20 }),
+  targetCalories: real("target_calories"),
+  proteinTarget: real("protein_target"),
+  carbsTarget: real("carbs_target"),
+  fatTarget: real("fat_target"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -34,22 +44,4 @@ export const mealEntries = pgTable("meal_entries", {
   carbsSnapshot: real("carbs_snapshot").notNull(),
   fatSnapshot: real("fat_snapshot").notNull(),
   consumedAt: timestamp("consumed_at").defaultNow().notNull(),
-});
-
-export const plans = pgTable('plans', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }).unique(),
-  weightKg: real('weight_kg').notNull(),
-  heightCm: real('height_cm').notNull(),
-  age: integer('age').notNull(),
-  sex: varchar('sex', { length: 10 }).notNull(),
-  activityLevel: varchar('activity_level', { length: 20 }).notNull(),
-  goal: varchar('goal', { length: 10 }).notNull(),
-  bmr: real('bmr').notNull(),
-  tdee: real('tdee').notNull(),
-  targetCalories: real('target_calories').notNull(),
-  proteinG: real('protein_g').notNull(),
-  carbsG: real('carbs_g').notNull(),
-  fatG: real('fat_g').notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

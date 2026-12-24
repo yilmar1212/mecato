@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { getTodayEntries } from "../api";
+import { getTodayEntries, getPlan } from "../api";
 import { theme } from "../theme";
 import { useNavigation } from "@react-navigation/native";
 
@@ -19,12 +19,16 @@ const MEAL_ORDER = ["breakfast", "lunch", "dinner", "snack"];
 export default function DiaryScreen({ token }: { token: string }) {
   const navigation = useNavigation<any>();
   const [data, setData] = useState<Awaited<ReturnType<typeof getTodayEntries>> | null>(null);
+  const [plan, setPlan] = useState<{ targetCalories: number; proteinTarget: number; carbsTarget: number; fatTarget: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getTodayEntries(token)
-      .then(setData)
+    Promise.all([getTodayEntries(token), getPlan(token)])
+      .then(([entriesData, planData]) => {
+        setData(entriesData);
+        setPlan(planData.plan);
+      })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [token]);
@@ -45,10 +49,15 @@ export default function DiaryScreen({ token }: { token: string }) {
   }
   if (!data) return null;
 
-  const caloriesPct = Math.min(data.totals.calories / DAILY_TARGET, 1);
-  const proteinPct = Math.min(data.totals.protein / 162, 1);
-  const carbsPct = Math.min(data.totals.carbs / 178, 1);
-  const fatPct = Math.min(data.totals.fat / 81, 1);
+  const target = plan?.targetCalories ?? DAILY_TARGET;
+  const pTarget = plan?.proteinTarget ?? 162;
+  const cTarget = plan?.carbsTarget ?? 178;
+  const fTarget = plan?.fatTarget ?? 81;
+
+  const caloriesPct = Math.min(data.totals.calories / target, 1);
+  const proteinPct = Math.min(data.totals.protein / pTarget, 1);
+  const carbsPct = Math.min(data.totals.carbs / cTarget, 1);
+  const fatPct = Math.min(data.totals.fat / fTarget, 1);
 
   const byMeal = (mealType: string) => data.entries.filter((e) => e.mealType === mealType);
 
@@ -65,7 +74,7 @@ export default function DiaryScreen({ token }: { token: string }) {
         <View style={styles.cardHeader}>
           <Text style={styles.kcalLabel}>kcal</Text>
           <Text style={styles.kcalValue}>
-            {Math.round(data.totals.calories)} / {DAILY_TARGET}
+            {Math.round(data.totals.calories)} / {Math.round(target)}
           </Text>
         </View>
 
@@ -76,21 +85,21 @@ export default function DiaryScreen({ token }: { token: string }) {
         <View style={styles.macrosRow}>
           <View style={styles.macroCol}>
             <Text style={styles.macroLabel}>Proteínas</Text>
-            <Text style={styles.macroValue}>{Math.round(data.totals.protein)} / 162 g</Text>
+            <Text style={styles.macroValue}>{Math.round(data.totals.protein)} / {Math.round(pTarget)} g</Text>
             <View style={styles.macroTrack}>
               <View style={[styles.macroFill, { width: `${proteinPct * 100}%`, backgroundColor: theme.colors.green }]} />
             </View>
           </View>
           <View style={styles.macroCol}>
             <Text style={styles.macroLabel}>Carbos</Text>
-            <Text style={styles.macroValue}>{Math.round(data.totals.carbs)} / 178 g</Text>
+            <Text style={styles.macroValue}>{Math.round(data.totals.carbs)} / {Math.round(cTarget)} g</Text>
             <View style={styles.macroTrack}>
               <View style={[styles.macroFill, { width: `${carbsPct * 100}%`, backgroundColor: theme.colors.blue }]} />
             </View>
           </View>
           <View style={styles.macroCol}>
             <Text style={styles.macroLabel}>Grasas</Text>
-            <Text style={styles.macroValue}>{Math.round(data.totals.fat)} / 81 g</Text>
+            <Text style={styles.macroValue}>{Math.round(data.totals.fat)} / {Math.round(fTarget)} g</Text>
             <View style={styles.macroTrack}>
               <View style={[styles.macroFill, { width: `${fatPct * 100}%`, backgroundColor: theme.colors.red }]} />
             </View>

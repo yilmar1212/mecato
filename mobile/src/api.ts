@@ -56,132 +56,43 @@ export async function calculatePlan(token: string, input: {
   };
 }
 
-export async function searchFoods(token: string, q: string) {
-  const res = await fetch(`${API_URL}/foods?q=${encodeURIComponent(q)}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Error al buscar alimentos");
-  return data as {
-    foods: Array<{
-      id: string;
-      name: string;
-      caloriesPer100g: number;
-      proteinPer100g: number;
-      carbsPer100g: number;
-      fatPer100g: number;
-    }>;
-  };
-}
-
-export async function createFood(
-  token: string,
-  food: {
-    name: string;
-    caloriesPer100g: number;
-    proteinPer100g?: number;
-    carbsPer100g?: number;
-    fatPer100g?: number;
-  }
-) {
-  const res = await fetch(`${API_URL}/foods`, {
-    method: "POST",
+export async function savePlan(token: string, input: {
+  weightKg: number;
+  heightCm: number;
+  age: number;
+  sex: "male" | "female";
+  activityLevel: "sedentary" | "light" | "moderate" | "active" | "very_active";
+  goal: "lose" | "maintain" | "gain";
+}) {
+  const res = await fetch(`${API_URL}/plan`, {
+    method: "PUT",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify(food),
+    body: JSON.stringify(input),
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Error al crear alimento");
-  return data as {
-    food: {
-      id: string;
-      name: string;
-      caloriesPer100g: number;
-      proteinPer100g: number;
-      carbsPer100g: number;
-      fatPer100g: number;
-    };
-  };
+  if (!res.ok) throw new Error(data.error || "Error al guardar el plan");
+  return data as { plan: any };
 }
 
-export async function createEntry(
-  token: string,
-  entry: {
-    foodId: string;
-    grams: number;
-    mealType: "breakfast" | "lunch" | "dinner" | "snack";
-  }
-) {
-  const res = await fetch(`${API_URL}/entries`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify(entry),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Error al registrar comida");
-  return data as {
-    entry: {
-      id: string;
-      foodId: string;
-      grams: number;
-      mealType: string;
-      caloriesSnapshot: number;
-      proteinSnapshot: number;
-      carbsSnapshot: number;
-      fatSnapshot: number;
-    };
-  };
-}
-
-
-export async function estimateFromPhoto(token: string, imageBase64: string, mimeType: string) {
-  const res = await fetch(`${API_URL}/ai/estimate`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ imageBase64, mimeType }),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Error al estimar la foto");
-  return data as {
-    estimate: {
-      name: string;
-      estimatedGrams: number;
-      calories: number;
-      protein: number;
-      carbs: number;
-      fat: number;
-      confidence: string;
-      notes: string;
-    };
-  };
-}
-
-
-export async function deleteEntry(token: string, id: string) {
-  const res = await fetch(`${API_URL}/entries/${id}`, {
-    method: "DELETE",
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Error al borrar entrada");
-  return data;
-}
-
-export async function getSavedPlan(token: string) {
+export async function getPlan(token: string) {
   const res = await fetch(`${API_URL}/plan`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "No hay plan guardado");
-  return data as {
-    plan: {
-      bmr: number; tdee: number; targetCalories: number;
-      proteinG: number; carbsG: number; fatG: number;
-      weightKg: number; heightCm: number; age: number;
-      sex: string; activityLevel: string; goal: string;
-    };
-  };
+  if (!res.ok) throw new Error(data.error || "Error al leer el plan");
+  return data as { plan: null | {
+    weightKg: number;
+    heightCm: number;
+    age: number;
+    sex: string;
+    activityLevel: string;
+    goal: string;
+    targetCalories: number;
+    proteinTarget: number;
+    carbsTarget: number;
+    fatTarget: number;
+  } };
 }
-
 
 export async function deleteAccount(token: string) {
   const res = await fetch(`${API_URL}/account`, {
